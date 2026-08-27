@@ -259,10 +259,7 @@
                   <option>费用计算结果</option>
                   <option>空</option>
                   <option>计算成功</option>
-                  <option>非Return</option>
                   <option>未匹配费用</option>
-                  <option>多条费用冲突</option>
-                  <option>已发货数量为空</option>
                 </select>
               </div>
               <div class="f-item">
@@ -371,7 +368,7 @@
         orderType: "Liquidations", status: "Pending", account: "ACUS",
         psku: "FBAUS-AC-BAG-09", removeQty: 2, cancelQty: 0, disposeQty: 0,
         shippedQty: 0, processingQty: 2, amzFee: 1.53, currency: "",
-        calcFee: null, diff: null, calcResult: "非Return",
+        calcFee: null, diff: null, calcResult: "",
         calcAt: "", progress: "待处理", unitCost: 0, remark: "正常"
       },
       {
@@ -389,7 +386,7 @@
         orderType: "Disposal", status: "Completed", account: "4T1US",
         psku: "FBAUS-4T1-DISP-03", removeQty: 3, cancelQty: 0, disposeQty: 3,
         shippedQty: 3, processingQty: 0, amzFee: 8.40, currency: "",
-        calcFee: null, diff: null, calcResult: "非Return",
+        calcFee: null, diff: null, calcResult: "",
         calcAt: "", progress: "全部移除", unitCost: 0, remark: "未匹配到产品"
       },
       {
@@ -416,7 +413,7 @@
         orderType: "Return", status: "Pending", account: "4T1US",
         psku: "FBAUS-4T1-CUP-41", removeQty: 196, cancelQty: 2, disposeQty: 0,
         shippedQty: null, processingQty: 194, amzFee: 40.00, currency: "",
-        calcFee: null, diff: null, calcResult: "已发货数量为空",
+        calcFee: null, diff: null, calcResult: "",
         calcAt: "2026-08-19 11:20:00", progress: "待处理", unitCost: 0, remark: "正常"
       }
     ];

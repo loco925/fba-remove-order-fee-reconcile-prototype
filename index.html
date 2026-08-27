@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>销售系统 - AM-出入库单据 · 移除订单费用对账原型</title>
+  <style>
+    :root {
+      --primary: #1677ff;
+      --orange: #fa8c16;
+      --orange-hover: #ffa940;
+      --sidebar: #001529;
+      --sidebar-icon: #002140;
+      --border: #e8e8e8;
+      --text: #333;
+      --muted: #8c8c8c;
+      --bg: #f0f2f5;
+      --row-hover: #fafafa;
+      --row-selected: #e6f4ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .app { display: flex; height: 100vh; }
+
+    .sidebar {
+      width: 48px;
+      background: var(--sidebar);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .logo {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: #fff; color: #1677ff; font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 16px;
+    }
+    .side-ico {
+      width: 36px; height: 36px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,.65); cursor: pointer; margin-bottom: 4px;
+      font-size: 16px;
+    }
+    .side-ico:hover, .side-ico.active { background: var(--sidebar-icon); color: #fff; }
+    .side-ico.active { color: #1677ff; }
+    .side-spacer { flex: 1; }
+
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    .top-tabs {
+      height: 40px; background: #fff; border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-end; padding: 0 8px; gap: 2px; flex-shrink: 0;
+    }
+    .top-tab {
+      padding: 8px 14px; background: #fafafa; border: 1px solid var(--border);
+      border-bottom: none; border-radius: 4px 4px 0 0; color: var(--muted);
+      cursor: pointer; display: flex; align-items: center; gap: 6px; max-width: 180px;
+    }
+    .top-tab.active {
+      background: #fff; color: var(--primary); border-top: 2px solid var(--primary);
+      margin-bottom: -1px; padding-top: 7px;
+    }
+    .top-tab .x { color: var(--muted); font-size: 12px; }
+    .top-right {
+      margin-left: auto; display: flex; align-items: center; gap: 12px;
+      padding: 0 12px 8px; color: var(--muted); font-size: 12px;
+    }
+
+    .workspace { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0 12px 12px; }
+
+    .crumb-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 4px 8px; flex-shrink: 0;
+    }
+    .crumb { color: var(--muted); }
+    .crumb b { color: var(--text); font-weight: 500; }
+    .save-search {
+      color: var(--primary); cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      font-size: 13px; user-select: none;
+    }
+
+    .sub-tabs {
+      display: flex; gap: 0; border-bottom: 1px solid var(--border);
+      background: #fff; padding: 0 12px; flex-shrink: 0;
+    }
+    .sub-tab {
+      padding: 10px 14px; color: var(--text); cursor: pointer; border-bottom: 2px solid transparent;
+      margin-bottom: -1px; white-space: nowrap;
+    }
+    .sub-tab:hover { color: var(--primary); }
+    .sub-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 500; }
+
+    .panel {
+      background: #fff; flex: 1; display: flex; flex-direction: column; min-height: 0;
+      border: 1px solid var(--border); border-top: none;
+    }
+
+    .filters { padding: 14px 16px 8px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 10px; align-items: center; }
+    .f-item select, .f-item input[type="text"] {
+      height: 32px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 10px;
+      font-size: 13px; outline: none; background: #fff; min-width: 120px;
+    }
+    .f-item select:focus, .f-item input:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22,119,255,.15);
+    }
+    .f-item .multi { min-width: 280px; width: 320px; color: var(--muted); }
+    .date-range {
+      display: flex; align-items: center; height: 32px; border: 1px solid #d9d9d9;
+      border-radius: 4px; padding: 0 8px; gap: 6px; background: #fff; min-width: 260px;
+    }
+    .date-range input {
+      border: none; outline: none; width: 96px; font-size: 13px; color: #333;
+    }
+    .date-range .cal { color: var(--muted); }
+
+    .action-bar {
+      display: flex; align-items: center; gap: 8px; padding: 10px 16px; flex-shrink: 0;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 14px;
+      border-radius: 4px; border: 1px solid transparent; cursor: pointer; font-size: 13px;
+      white-space: nowrap; user-select: none;
+    }
+    .btn-orange { background: var(--orange); color: #fff; }
+    .btn-orange:hover { background: var(--orange-hover); }
+    .btn-blue { background: #69b1ff; color: #fff; }
+    .btn-blue:hover { background: #4096ff; }
+    .btn-ghost { background: #fff; border-color: #d9d9d9; color: var(--text); }
+    .btn-ghost:hover { color: var(--primary); border-color: var(--primary); }
+
+    .table-meta {
+      display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+      padding: 0 16px 8px; color: var(--muted); flex-shrink: 0;
+    }
+    .pager { display: flex; align-items: center; gap: 4px; }
+    .pager .pg {
+      min-width: 28px; height: 28px; border: 1px solid #d9d9d9; border-radius: 4px;
+      background: #fff; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0 6px;
+    }
+    .pager .pg.active { border-color: var(--primary); color: var(--primary); }
+    .pager select { height: 28px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 6px; }
+
+    .table-wrap { flex: 1; overflow: auto; min-height: 0; border-top: 1px solid var(--border); }
+    table.data { border-collapse: collapse; width: max-content; min-width: 100%; }
+    table.data th, table.data td {
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid #f0f0f0;
+      padding: 8px 10px; white-space: nowrap; text-align: left;
+      vertical-align: middle;
+    }
+    table.data th {
+      background: #fafafa; position: sticky; top: 0; z-index: 2;
+      font-weight: 600; color: #595959;
+    }
+    table.data th .sort { color: #bfbfbf; font-size: 10px; margin-left: 2px; }
+    table.data tbody tr:hover { background: var(--row-hover); }
+    table.data tbody tr.selected { background: var(--row-selected); }
+    table.data .col-check {
+      width: 42px; text-align: center; position: sticky; left: 0;
+      background: inherit; z-index: 1;
+    }
+    table.data thead .col-check { background: #fafafa; z-index: 3; }
+    .num { text-align: right !important; font-variant-numeric: tabular-nums; }
+
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      background: #fff; border: 1px solid var(--border); border-radius: 6px;
+      box-shadow: 0 6px 16px rgba(0,0,0,.12); padding: 12px 18px;
+      display: none; z-index: 100; align-items: center; gap: 8px; min-width: 280px;
+    }
+    .toast.show { display: flex; }
+    .toast .ico { color: #52c41a; font-size: 16px; }
+    .toast.warn .ico { color: var(--orange); }
+    .toast.err .ico { color: #ff4d4f; }
+  </style>
+</head>
+<body>
+  <!-- 复刻 sale.imctop.com/amazon/platformData/fbaInventoryReceipt「移除订单」
+       变更：移除费用→亚马逊移除费用；计算移除费用→移除费用币种→费用差异→费用计算结果→计算时间；导出后「费用计算」 -->
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">SMS</div>
+      <div class="side-ico" title="菜单">☰</div>
+      <div class="side-ico" title="搜索">⌕</div>
+      <div class="side-ico" title="首页">⌂</div>
+      <div class="side-ico" title="站点">🌐</div>
+      <div class="side-spacer"></div>
+      <div class="side-ico active" title="Amazon">ⓐ</div>
+    </aside>
+
+    <div class="main">
+      <div class="top-tabs">
+        <div class="top-tab">首页 <span class="x">☆</span></div>
+        <div class="top-tab active">AM-出入库单据 <span class="x">×</span></div>
+        <div class="top-tab">FBA移除费用 <span class="x">×</span></div>
+        <div class="top-right">系统更新时间: 2026-08-13 11:07:24</div>
+      </div>
+
+      <div class="workspace">
+        <div class="crumb-row">
+          <div class="crumb">Amazon &gt; 平台数据 &gt; <b>AM-出入库单据</b></div>
+          <div class="save-search">💾 保存搜索条件</div>
+        </div>
+
+        <div class="sub-tabs">
+          <div class="sub-tab">已接收库存</div>
+          <div class="sub-tab">已完成订单</div>
+          <div class="sub-tab">买家退货</div>
+          <div class="sub-tab">盘库列表</div>
+          <div class="sub-tab active">移除订单</div>
+          <div class="sub-tab">移除货件</div>
+          <div class="sub-tab">库存分类账</div>
+        </div>
+
+        <div class="panel">
+          <div class="filters">
+            <div class="filter-row">
+              <div class="f-item">
+                <select><option>卖家账号</option><option>BNUS</option><option>4T1US</option><option>ACUS</option></select>
+              </div>
+              <div class="f-item">
+                <select><option>销售员</option><option>陈纪光</option><option>冯福飘</option></select>
+              </div>
+              <div class="f-item">
+                <select><option>销售组</option><option>冯福飘组</option></select>
+              </div>
+              <div class="f-item">
+                <input class="multi" type="text" placeholder="平台SKU，多个用英文逗号隔开" />
+              </div>
+              <div class="f-item">
+                <select><option>订单类型</option><option>Return</option><option>Liquidations</option><option>Disposal</option></select>
+              </div>
+              <button type="button" class="btn" style="background:#1677ff;color:#fff;height:32px;">搜索</button>
+              <button type="button" class="btn btn-ghost" style="height:32px;">重置</button>
+            </div>
+            <div class="filter-row">
+              <div class="f-item">
+                <select><option>订单状态</option><option>Pending</option><option>Completed</option></select>
+              </div>
+              <div class="f-item">
+                <select><option>商品状态</option><option>可售</option><option>不可售</option></select>
+              </div>
+              <div class="f-item">
+                <!-- 本期新增筛选：费用计算结果 -->
+                <select title="费用计算结果">
+                  <option>费用计算结果</option>
+                  <option>空</option>
+                  <option>计算成功</option>
+                  <option>非Return</option>
+                  <option>未匹配费用</option>
+                  <option>多条费用冲突</option>
+                  <option>已发货数量为空</option>
+                </select>
+              </div>
+              <div class="f-item">
+                <select><option>提交移除订单时间</option></select>
+              </div>
+              <div class="date-range">
+                <span class="cal">📅</span>
+                <input type="text" value="2026-08-01" readonly />
+                <span>-</span>
+                <input type="text" value="2026-08-20" readonly />
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <!-- 权限：沿用现有导入/导出 -->
+            <button type="button" class="btn btn-orange" onclick="toastMsg('导入（示意，逻辑保持不变）','warn')">⬆ 导入</button>
+            <button type="button" class="btn btn-orange" onclick="toastMsg('导出：含亚马逊移除费用及新增对账字段（示意）')">⬇ 导出</button>
+            <!-- 权限：AM-出入库单据-移除订单-费用计算 · 等级B -->
+            <button type="button" class="btn btn-blue" id="btnFeeCalc" onclick="runFeeCalc()">🧮 费用计算</button>
+          </div>
+
+          <div class="table-meta">
+            <span id="selInfo">已选 0 条 共 1190 条</span>
+            <select><option>20条/页</option><option>50条/页</option></select>
+            <div class="pager">
+              <span class="pg">&lt;</span>
+              <span class="pg active">1</span>
+              <span class="pg">2</span>
+              <span class="pg">3</span>
+              <span class="pg">4</span>
+              <span class="pg">5</span>
+              <span class="pg">6</span>
+              <span class="pg">...</span>
+              <span class="pg">60</span>
+              <span class="pg">&gt;</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data" id="grid">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" id="chkAll" /></th>
+                  <th>销售组 <span class="sort">⇅</span></th>
+                  <th>产品编号 <span class="sort">⇅</span></th>
+                  <th>业务员 <span class="sort">⇅</span></th>
+                  <th>提交移除订单时间 <span class="sort">⇅</span></th>
+                  <th>移除订单编号 <span class="sort">⇅</span></th>
+                  <th>订单类型 <span class="sort">⇅</span></th>
+                  <th>订单状态 <span class="sort">⇅</span></th>
+                  <th>账号 <span class="sort">⇅</span></th>
+                  <th>平台Sku <span class="sort">⇅</span></th>
+                  <th class="num">移除数量 <span class="sort">⇅</span></th>
+                  <th class="num">取消数量 <span class="sort">⇅</span></th>
+                  <th class="num">弃置数量 <span class="sort">⇅</span></th>
+                  <th class="num">已发货数量 <span class="sort">⇅</span></th>
+                  <th class="num">处理中数量 <span class="sort">⇅</span></th>
+                  <th class="num">亚马逊移除费用 <span class="sort">⇅</span></th>
+                  <th class="num">计算移除费用 <span class="sort">⇅</span></th>
+                  <th>移除费用币种 <span class="sort">⇅</span></th>
+                  <th class="num">费用差异 <span class="sort">⇅</span></th>
+                  <th>费用计算结果 <span class="sort">⇅</span></th>
+                  <th>计算时间 <span class="sort">⇅</span></th>
+                  <th>移除进度 <span class="sort">⇅</span></th>
+                  <th class="num">单位成本 <span class="sort">⇅</span></th>
+                  <th>备注 <span class="sort">⇅</span></th>
+                  <th>添加人 <span class="sort">⇅</span></th>
+                  <th>添加时间 <span class="sort">⇅</span></th>
+                  <th>更新人 <span class="sort">⇅</span></th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><span class="ico">✓</span><span class="txt"></span></div>
+
+  <script>
+    const rows = [
+      {
+        group: "冯福飘组", skuNo: "1900000542", seller: "陈纪光",
+        submitAt: "2026-08-18 08:06:28", orderNo: "/uWKI3j4MD",
+        orderType: "Return", status: "Completed", account: "BNUS",
+        psku: "FBAUS-BNUS-CABLE-01", removeQty: 8, cancelQty: 0, disposeQty: 0,
+        shippedQty: 8, processingQty: 0, amzFee: 16.40, currency: "USD",
+        calcFee: 16.00, diff: 0.40, calcResult: "计算成功",
+        calcAt: "2026-08-19 10:12:33", progress: "全部移除", unitCost: 0, remark: "正常"
+      },
+      {
+        group: "冯福飘组", skuNo: "1900000881", seller: "陈纪光",
+        submitAt: "2026-08-17 14:22:01", orderNo: "Rm9kQx2Lp1",
+        orderType: "Return", status: "Pending", account: "4T1US",
+        psku: "FBAUS-4T1-CASE-22", removeQty: 5, cancelQty: 0, disposeQty: 0,
+        shippedQty: 5, processingQty: 0, amzFee: 10.00, currency: "",
+        calcFee: null, diff: null, calcResult: "",
+        calcAt: "", progress: "待处理", unitCost: 0, remark: "正常"
+      },
+      {
+        group: "冯福飘组", skuNo: "1900000910", seller: "冯福飘",
+        submitAt: "2026-08-16 09:11:45", orderNo: "AbCDeF7890",
+        orderType: "Liquidations", status: "Pending", account: "ACUS",
+        psku: "FBAUS-AC-BAG-09", removeQty: 2, cancelQty: 0, disposeQty: 0,
+        shippedQty: 0, processingQty: 2, amzFee: 1.53, currency: "",
+        calcFee: null, diff: null, calcResult: "非Return",
+        calcAt: "", progress: "待处理", unitCost: 0, remark: "正常"
+      },
+      {
+        group: "冯福飘组", skuNo: "1900001002", seller: "陈纪光",
+        submitAt: "2026-08-15 19:40:12", orderNo: "ZzYyXx1122",
+        orderType: "Return", status: "Completed", account: "BNUS",
+        psku: "FBAUS-BNUS-MAT-77", removeQty: 12, cancelQty: 1, disposeQty: 0,
+        shippedQty: 11, processingQty: 0, amzFee: 22.00, currency: "",
+        calcFee: null, diff: null, calcResult: "未匹配费用",
+        calcAt: "2026-08-18 21:03:10", progress: "全部移除", unitCost: 0, remark: "正常"
+      },
+      {
+        group: "冯福飘组", skuNo: "1900001108", seller: "陈纪光",
+        submitAt: "2026-08-14 11:05:00", orderNo: "QpWoEiRuTy",
+        orderType: "Disposal", status: "Completed", account: "4T1US",
+        psku: "FBAUS-4T1-DISP-03", removeQty: 3, cancelQty: 0, disposeQty: 3,
+        shippedQty: 3, processingQty: 0, amzFee: 8.40, currency: "",
+        calcFee: null, diff: null, calcResult: "非Return",
+        calcAt: "", progress: "全部移除", unitCost: 0, remark: "未匹配到产品"
+      },
+      {
+        group: "冯福飘组", skuNo: "1900001201", seller: "冯福飘",
+        submitAt: "2026-08-13 16:28:44", orderNo: "MnBvCxZlKj",
+        orderType: "Return", status: "Pending", account: "ACUS",
+        psku: "FBAUS-AC-TOY-15", removeQty: 329, cancelQty: 0, disposeQty: 0,
+        shippedQty: 0, processingQty: 329, amzFee: 10.71, currency: "",
+        calcFee: null, diff: null, calcResult: "",
+        calcAt: "", progress: "待处理", unitCost: 0, remark: "正常"
+      },
+      {
+        group: "冯福飘组", skuNo: "1900001305", seller: "陈纪光",
+        submitAt: "2026-08-12 08:55:19", orderNo: "HgFdSaQwEr",
+        orderType: "Return", status: "Completed", account: "BNUS",
+        psku: "FBAUS-BNUS-KIT-88", removeQty: 6, cancelQty: 0, disposeQty: 0,
+        shippedQty: 6, processingQty: 0, amzFee: 18.60, currency: "USD",
+        calcFee: 18.00, diff: 0.60, calcResult: "计算成功",
+        calcAt: "2026-08-19 09:01:02", progress: "全部移除", unitCost: 0, remark: "正常"
+      },
+      {
+        group: "冯福飘组", skuNo: "1900001411", seller: "陈纪光",
+        submitAt: "2026-08-11 22:17:30", orderNo: "TyUiOpAsDf",
+        orderType: "Return", status: "Pending", account: "4T1US",
+        psku: "FBAUS-4T1-CUP-41", removeQty: 196, cancelQty: 2, disposeQty: 0,
+        shippedQty: null, processingQty: 194, amzFee: 40.00, currency: "",
+        calcFee: null, diff: null, calcResult: "已发货数量为空",
+        calcAt: "2026-08-19 11:20:00", progress: "待处理", unitCost: 0, remark: "正常"
+      }
+    ];
+
+    const feeMap = {
+      "BNUS|FBAUS-BNUS-CABLE-01": { fee: 2.00, currency: "USD" },
+      "4T1US|FBAUS-4T1-CASE-22": { fee: 2.00, currency: "USD" },
+      "BNUS|FBAUS-BNUS-KIT-88": { fee: 3.00, currency: "USD" },
+      "ACUS|FBAUS-AC-TOY-15": { fee: 1.50, currency: "USD" }
+    };
+
+    function fmt(v) {
+      if (v === null || v === undefined || v === "") return "";
+      return String(v);
+    }
+
+    function diffHtml(d) {
+      if (d === null || d === undefined || d === "") return "";
+      return Number(d).toFixed(2);
+    }
+
+    function progressHtml(p) {
+      if (p === "全部移除") {
+        return '<span style="display:inline-block;padding:1px 8px;border-radius:4px;background:#f6ffed;color:#389e0d;border:1px solid #b7eb8f;font-size:12px;">全部移除</span>';
+      }
+      if (p === "待处理") {
+        return '<span style="display:inline-block;padding:1px 8px;border-radius:4px;background:#fafafa;color:#666;border:1px solid #d9d9d9;font-size:12px;">待处理</span>';
+      }
+      return p || "";
+    }
+
+    function render() {
+      const tb = document.getElementById("tbody");
+      tb.innerHTML = rows.map((r, i) => `
+        <tr data-i="${i}">
+          <td class="col-check"><input type="checkbox" class="row-chk" data-i="${i}" /></td>
+          <td>${r.group}</td>
+          <td>${r.skuNo}</td>
+          <td>${r.seller}</td>
+          <td>${r.submitAt}</td>
+          <td>${r.orderNo}</td>
+          <td>${r.orderType}</td>
+          <td>${r.status}</td>
+          <td>${r.account}</td>
+          <td>${r.psku}</td>
+          <td class="num">${fmt(r.removeQty)}</td>
+          <td class="num">${fmt(r.cancelQty)}</td>
+          <td class="num">${fmt(r.disposeQty)}</td>
+          <td class="num">${r.shippedQty === null ? "" : fmt(r.shippedQty)}</td>
+          <td class="num">${fmt(r.processingQty)}</td>
+          <td class="num">${r.amzFee === null || r.amzFee === undefined ? "" : Number(r.amzFee).toFixed(2)}</td>
+          <td class="num">${r.calcFee === null || r.calcFee === undefined ? "" : Number(r.calcFee).toFixed(2)}</td>
+          <td>${r.currency || ""}</td>
+          <td class="num">${diffHtml(r.diff)}</td>
+          <td>${r.calcResult || ""}</td>
+          <td>${r.calcAt || ""}</td>
+          <td>${progressHtml(r.progress)}</td>
+          <td class="num">${fmt(r.unitCost)}</td>
+          <td>${r.remark}</td>
+          <td>系统</td>
+          <td>2026-08-02 09:33:48</td>
+          <td>系统</td>
+        </tr>
+      `).join("");
+      bindChecks();
+      updateSel();
+    }
+
+    function bindChecks() {
+      document.querySelectorAll(".row-chk").forEach(chk => {
+        chk.addEventListener("change", () => {
+          chk.closest("tr").classList.toggle("selected", chk.checked);
+          updateSel();
+        });
+      });
+    }
+
+    function updateSel() {
+      const n = document.querySelectorAll(".row-chk:checked").length;
+      document.getElementById("selInfo").textContent = `已选 ${n} 条 共 1190 条`;
+      const all = document.getElementById("chkAll");
+      const boxes = document.querySelectorAll(".row-chk");
+      all.checked = boxes.length && n === boxes.length;
+      all.indeterminate = n > 0 && n < boxes.length;
+    }
+
+    document.getElementById("chkAll").addEventListener("change", (e) => {
+      document.querySelectorAll(".row-chk").forEach(c => {
+        c.checked = e.target.checked;
+        c.closest("tr").classList.toggle("selected", e.target.checked);
+      });
+      updateSel();
+    });
+
+    function toastMsg(text, type) {
+      const el = document.getElementById("toast");
+      el.className = "toast show" + (type === "warn" ? " warn" : type === "err" ? " err" : "");
+      el.querySelector(".ico").textContent = type === "err" ? "!" : type === "warn" ? "!" : "✓";
+      el.querySelector(".txt").textContent = text;
+      clearTimeout(toastMsg._t);
+      toastMsg._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function nowStr() {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    }
+
+    function calcOne(r) {
+      if (r.orderType !== "Return") {
+        r.calcFee = null;
+        r.diff = null;
+        r.currency = "";
+        r.calcResult = "非Return";
+        return "skip";
+      }
+      const key = r.account + "|" + r.psku;
+      const hit = feeMap[key];
+      const t = nowStr();
+      if (!hit) {
+        r.calcFee = null;
+        r.diff = null;
+        r.currency = "";
+        r.calcResult = "未匹配费用";
+        r.calcAt = t;
+        return "fail";
+      }
+      if (r.shippedQty === null || r.shippedQty === undefined || r.shippedQty === "") {
+        r.calcFee = null;
+        r.diff = null;
+        r.currency = "";
+        r.calcResult = "已发货数量为空";
+        r.calcAt = t;
+        return "fail";
+      }
+      const calc = Math.round(hit.fee * Number(r.shippedQty) * 100) / 100;
+      r.calcFee = calc;
+      r.currency = hit.currency;
+      if (r.amzFee === null || r.amzFee === undefined || r.amzFee === "") {
+        r.diff = null;
+      } else {
+        r.diff = Math.round((Number(r.amzFee) - calc) * 100) / 100;
+      }
+      r.calcResult = "计算成功";
+      r.calcAt = t;
+      return "ok";
+    }
+
+    function runFeeCalc() {
+      const checked = [...document.querySelectorAll(".row-chk:checked")];
+      if (!checked.length) {
+        toastMsg("请选择需要计算的数据", "err");
+        return;
+      }
+      let ok = 0, fail = 0, skip = 0;
+      checked.forEach(c => {
+        const i = Number(c.dataset.i);
+        const res = calcOne(rows[i]);
+        if (res === "ok") ok++;
+        else if (res === "skip") skip++;
+        else fail++;
+      });
+      render();
+      checked.forEach(c => {
+        const box = document.querySelector(`.row-chk[data-i="${c.dataset.i}"]`);
+        if (box) {
+          box.checked = true;
+          box.closest("tr").classList.add("selected");
+        }
+      });
+      updateSel();
+      toastMsg(`处理完成：成功${ok}条，失败${fail}条，跳过${skip}条`);
+    }
+
+    render();
+  </script>
+</body>
+</html>
